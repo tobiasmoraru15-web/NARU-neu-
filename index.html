@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NARU — Bass & Links</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --glass: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f6fb;
+      --muted: #9aa4b8;
+      --accent: #7c5cff;
+      --accent-2: #00e5ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(124, 92, 255, 0.28), transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(0, 229, 255, 0.18), transparent 50%),
+        var(--bg);
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+    }
+
+    .hero { text-align: center; padding: 28px 20px; }
+    .hero h1 { font-size: 2rem; letter-spacing: 0.14em; }
+    .hero p { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #05070c;
+      border: none;
+    }
+
+    .links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .link-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card hero">
+      <h1>NARU</h1>
+      <p>Sub-Bass Test &amp; Offizielle Links</p>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Bass-Test Konsole</div>
+      <div class="row">
+        <span>Frequenz</span>
+        <strong><span id="freqVal">45</span> Hz</strong>
+      </div>
+      <input id="freqSlider" type="range" min="20" max="150" value="45" />
+
+      <div class="row">
+        <span>Pegel (Gain)</span>
+        <strong><span id="gainVal">25</span> %</strong>
+      </div>
+      <input id="gainSlider" type="range" min="1" max="80" value="25" />
+
+      <div class="btns">
+        <button class="primary" id="toggleBtn" type="button">Ton starten</button>
+        <button id="sweepBtn" type="button">Sweep 25–120 Hz</button>
+      </div>
+      <p class="hint">Vorsichtig mit dem Pegel starten — besonders auf Soundbar oder Subwoofer.</p>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Socials</div>
+      <div class="links">
+        <a class="link-btn" href="https://youtube.com/@DEIN_HANDLE" target="_blank" rel="noopener">
+          <span>YouTube</span><span>↗</span>
+        </a>
+        <a class="link-btn" href="https://www.tiktok.com/@DEIN_HANDLE" target="_blank" rel="noopener">
+          <span>TikTok</span><span>↗</span>
+        </a>
+        <a class="link-btn" href="https://www.instagram.com/DEIN_HANDLE" target="_blank" rel="noopener">
+          <span>Instagram</span><span>↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let ctx = null, osc = null, gain = null, playing = false, sweepTimer = null;
+
+    const freqSlider = document.getElementById("freqSlider");
+    const gainSlider = document.getElementById("gainSlider");
+    const freqVal = document.getElementById("freqVal");
+    const gainVal = document.getElementById("gainVal");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const sweepBtn = document.getElementById("sweepBtn");
+
+    function ensureAudio() {
+      if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        ctx = new AudioCtx();
+        osc = ctx.createOscillator();
+        gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = Number(freqSlider.value);
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+      }
+      if (ctx.state === "suspended") ctx.resume();
+    }
+
+    function stopSweep() {
+      if (sweepTimer) {
+        clearInterval(sweepTimer);
+        sweepTimer = null;
+      }
+    }
+
+    function startTone() {
+      ensureAudio();
+      const targetGain = Math.min(0.4, Number(gainSlider.value) / 200);
+      gain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.03);
+      playing = true;
+      toggleBtn.textContent = "Stopp";
+    }
+
+    function stopTone() {
+      stopSweep();
+      if (gain && ctx) {
+        gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
+      }
+      playing = false;
+      toggleBtn.textContent = "Ton starten";
+    }
+
+    freqSlider.addEventListener("input", () => {
+      freqVal.textContent = freqSlider.value;
+      if (osc && ctx) {
+        osc.frequency.setTargetAtTime(Number(freqSlider.value), ctx.currentTime, 0.02);
+      }
+    });
+
+    gainSlider.addEventListener("input", () => {
+      gainVal.textContent = gainSlider.value;
+      if (playing && gain && ctx) {
+        gain.gain.setTargetAtTime(Math.min(0.4, Number(gainSlider.value) / 200), ctx.currentTime, 0.03);
+      }
+    });
+
+    toggleBtn.addEventListener("click", () => (playing ? stopTone() : startTone()));
+
+    sweepBtn.addEventListener("click", () => {
+      stopSweep();
+      startTone();
+      let f = 25;
+      freqSlider.value = f;
+      freqVal.textContent = f;
+      sweepTimer = setInterval(() => {
+        f += 1;
+        if (f > 120) {
+          stopTone();
+          return;
+        }
+        freqSlider.value = f;
+        freqVal.textContent = f;
+        if (osc && ctx) osc.frequency.setTargetAtTime(f, ctx.currentTime, 0.02);
+      }, 90);
+    });
+  </script>
+</body>
+</html>
